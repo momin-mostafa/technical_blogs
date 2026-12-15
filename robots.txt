@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://momin-mostafa.github.io/go-novice-blog/technical-blogs/sitemap.xml
