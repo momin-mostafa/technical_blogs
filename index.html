@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Engineering Fundamentals — Md Al Momin Mostafa</title>
+    <meta name="description" content="Notes on software engineering fundamentals: on-device ML, mobile architecture, offline-first data, and the design trade-offs that outlive frameworks." />
+
+    <!-- Where post files are discovered. When this folder becomes its own repo,
+         set github-repo to that repo and clear github-path. -->
+    <meta name="github-repo" content="momin-mostafa/go-novice-blog" />
+    <meta name="github-path" content="technical-blogs" />
+
+    <script>
+        // Set the theme before styles load to avoid a flash of the wrong colors.
+        (function () {
+            var theme;
+            try {
+                theme = localStorage.getItem("theme");
+            } catch (e) { /* storage may be unavailable */ }
+            if (!theme) {
+                theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+                    ? "dark" : "light";
+            }
+            document.documentElement.setAttribute("data-theme", theme);
+        })();
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+        <div class="wrap header-inner">
+            <a class="brand" href="index.html">Engineering Fundamentals</a>
+            <nav aria-label="Primary">
+                <a href="#posts">Writing</a>
+                <a href="#topics">Topics</a>
+                <a href="#about">About</a>
+                <button id="themeToggle" type="button" aria-label="Toggle color theme">Dark</button>
+            </nav>
+        </div>
+    </header>
+
+    <main id="main" class="wrap">
+        <section class="hero" aria-labelledby="page-title">
+            <p class="eyebrow">A notebook by Md Al Momin Mostafa</p>
+            <h1 id="page-title">Ideas that outlive the framework.</h1>
+            <p class="lede">
+                Short notes on the fundamentals beneath the tools: how systems behave,
+                how code stays changeable, and the trade-offs behind everyday engineering
+                decisions.
+            </p>
+            <a class="text-link" href="#posts">Read the latest ↓</a>
+        </section>
+
+        <section id="posts" class="posts" aria-labelledby="posts-heading">
+            <div class="section-heading">
+                <h2 id="posts-heading">Writing</h2>
+                <p>Notes from the workbench.</p>
+            </div>
+
+            <!-- Static fallback; script.js replaces this list with posts discovered from the repo. -->
+            <div class="post-list" id="postList">
+                <article class="post">
+                    <a href="blog_KAC.html">
+                        <div class="post-meta">Dec 14, 2026</div>
+                        <h3>Technical Guide: Knowledge-Augmented Classification (KAC) Pipeline</h3>
+                        <p>Decoupling on-device LiteRT neural perception from deterministic nutritional data retrieval to achieve zero-latency, hallucination-free food scanning.</p>
+                        <span class="post-read">Read note →</span>
+                    </a>
+                </article>
+            </div>
+        </section>
+
+        <section id="topics" class="topics" aria-labelledby="topics-heading">
+            <div class="section-heading">
+                <h2 id="topics-heading">Topics</h2>
+                <p>The themes behind the work: understand the <em>why</em>, not just the how.</p>
+            </div>
+
+            <div class="topic-grid">
+                <article class="topic">
+                    <h3>On-Device ML &amp; Edge AI</h3>
+                    <p>LiteRT models, asset loading, Top-N inference, and keeping intelligence on the device.</p>
+                </article>
+
+                <article class="topic">
+                    <h3>Computer Vision Pipelines</h3>
+                    <p>Camera frames, decoding and resizing, RGB tensors, and classification from raw images.</p>
+                </article>
+
+                <article class="topic">
+                    <h3>Mobile Architecture</h3>
+                    <p>Flutter app structure, Clean MVVM vs BLoC, layer boundaries, and view-model state.</p>
+                </article>
+
+                <article class="topic">
+                    <h3>Offline-First &amp; Sync</h3>
+                    <p>Local SQLite storage, transactional outbox patterns, and bidirectional Supabase sync.</p>
+                </article>
+
+                <article class="topic">
+                    <h3>Data Modeling &amp; Storage</h3>
+                    <p>Nutrition tables, indexed in-memory lookups, and hydrating predictions into domain entities.</p>
+                </article>
+
+                <article class="topic">
+                    <h3>System Design &amp; Trade-offs</h3>
+                    <p>Decoupled pipelines, zero network latency, deterministic retrieval, and knowing when to scale.</p>
+                </article>
+
+                <article class="topic">
+                    <h3>Reliability &amp; Failure Modes</h3>
+                    <p>Lazy-init guards, string normalization, and designing around the cases that quietly break.</p>
+                </article>
+            </div>
+        </section>
+
+        <section id="about" class="about" aria-labelledby="about-heading">
+            <img src="legend_101.png" alt="Portrait of Md Al Momin Mostafa" width="72" height="72" />
+            <div>
+                <h2 id="about-heading">About</h2>
+                <p>
+                    <strong>Md Al Momin Mostafa</strong> — Senior Software Engineer at Semmel Health,
+                    previously Biniyog.io. These are the principles I return to, regardless of
+                    language, framework, or team.
+                </p>
+                <p class="contact-links">
+                    <a href="mailto:mominmostafa.g@outlook.com">Email</a>
+                    <a href="https://github.com/momin-mostafa" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+                    <a href="https://www.linkedin.com/in/al-momin-mostafa/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap footer-inner">
+            <p>© <span data-year>2025</span> Md Al Momin Mostafa</p>
+            <p><a href="https://momin-mostafa.github.io/go-novice-blog/">My Go Journeys ↗</a></p>
+        </div>
+    </footer>
+
+    <script src="script.js" defer></script>
+</body>
+
+</html>

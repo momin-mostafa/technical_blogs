@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Knowledge-Augmented Classification (KAC) Pipeline — Thryvo Engineering</title>
+  <style>
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f8fafc;
+      --card-bg: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --brand-accent: #0284c7;
+      --brand-emerald: #059669;
+      --brand-purple: #7c3aed;
+      --border-color: #e2e8f0;
+      --code-bg: #0f172a;
+      --code-text: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 1. Top Announcement Bar */
+    .announcement-bar {
+      background-color: #0f172a;
+      color: #f8fafc;
+      text-align: center;
+      padding: 10px 16px;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+
+    .announcement-bar a {
+      color: #38bdf8;
+      text-decoration: underline;
+      font-weight: 600;
+      margin-left: 6px;
+    }
+
+    /* 2. Site Header & Nav */
+    .site-header {
+      background-color: var(--bg-primary);
+      border-bottom: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: var(--text-main);
+      text-decoration: none;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover, .nav-links a.active {
+      color: var(--brand-accent);
+    }
+
+    .btn-tester {
+      background-color: var(--text-main);
+      color: #ffffff !important;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-weight: 600 !important;
+    }
+
+    /* 3. Main Container */
+    .main-wrapper {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 40px 24px;
+    }
+
+    .breadcrumb {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .breadcrumb a {
+      color: var(--text-muted);
+      text-decoration: none;
+    }
+
+    .tags {
+      margin-bottom: 16px;
+    }
+
+    .tag-badge {
+      display: inline-block;
+      background: #e0f2fe;
+      color: var(--brand-accent);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Article Hero */
+    .article-hero {
+      margin-bottom: 32px;
+    }
+
+    .article-hero h1 {
+      font-size: 38px;
+      font-weight: 900;
+      line-height: 1.25;
+      letter-spacing: -0.5px;
+      margin-bottom: 16px;
+      color: var(--text-main);
+    }
+
+    .article-hero .subtitle {
+      font-size: 19px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 24px;
+    }
+
+    .article-meta {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      font-size: 14px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-color);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 0;
+    }
+
+    /* Two Column Layout */
+    .content-grid {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 48px;
+      align-items: start;
+      margin-top: 32px;
+    }
+
+    @media (max-width: 900px) {
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+      .toc-sidebar {
+        display: none;
+      }
+      .article-hero h1 {
+        font-size: 30px;
+      }
+    }
+
+    /* Sticky Sidebar TOC */
+    .toc-sidebar {
+      position: sticky;
+      top: 100px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .toc-sidebar h3 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .toc-sidebar ul {
+      list-style: none;
+    }
+
+    .toc-sidebar li {
+      margin-bottom: 8px;
+    }
+
+    .toc-sidebar a {
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 14px;
+      transition: color 0.2s;
+    }
+
+    .toc-sidebar a:hover {
+      color: var(--brand-accent);
+    }
+
+    /* Article Body */
+    .article-body h2 {
+      font-size: 26px;
+      font-weight: 800;
+      margin: 36px 0 16px 0;
+      color: var(--text-main);
+      letter-spacing: -0.3px;
+    }
+
+    .article-body h3 {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 24px 0 12px 0;
+      color: var(--brand-accent);
+    }
+
+    .article-body p {
+      font-size: 16.5px;
+      color: #334155;
+      margin-bottom: 20px;
+    }
+
+    .article-body ul, .article-body ol {
+      margin: 0 0 24px 24px;
+      color: #334155;
+      font-size: 16px;
+    }
+
+    .article-body li {
+      margin-bottom: 8px;
+    }
+
+    /* Callout Box */
+    .callout-box {
+      background-color: #f0f9ff;
+      border-left: 4px solid var(--brand-accent);
+      border-radius: 0 8px 8px 0;
+      padding: 20px;
+      margin: 28px 0;
+    }
+
+    .callout-box.emerald {
+      background-color: #ecfdf5;
+      border-left-color: var(--brand-emerald);
+    }
+
+    .callout-box.purple {
+      background-color: #f5f3ff;
+      border-left-color: var(--brand-purple);
+    }
+
+    .callout-box strong {
+      display: block;
+      font-size: 15px;
+      color: var(--text-main);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .callout-box p {
+      margin-bottom: 0;
+      font-size: 15.5px;
+    }
+
+    /* Code Blocks */
+    pre {
+      background-color: var(--code-bg);
+      color: var(--code-text);
+      border-radius: 12px;
+      padding: 20px;
+      overflow-x: auto;
+      margin: 20px 0 28px 0;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    p code, li code {
+      background-color: var(--card-bg);
+      color: var(--brand-accent);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+
+    /* Highlight Cards */
+    .highlight-card {
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 32px;
+      margin: 40px 0;
+    }
+
+    .highlight-card h3 {
+      color: #38bdf8;
+      font-size: 20px;
+      margin-bottom: 12px;
+    }
+
+    .highlight-card p {
+      color: #cbd5e1;
+      font-size: 15.5px;
+      margin-bottom: 0;
+    }
+
+    /* Phase Process Cards */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin: 28px 0;
+    }
+
+    .phase-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .phase-card h4 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--brand-accent);
+      margin-bottom: 6px;
+    }
+
+    .phase-card p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-bottom: 0;
+    }
+
+    /* Diagram Container */
+    .diagram-container {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 24px;
+      margin: 28px 0;
+      text-align: center;
+      overflow-x: auto;
+    }
+
+    /* Hashtag Chips */
+    .chips-wrapper {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 36px 0;
+    }
+
+    .chip {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* Related Posts Grid */
+    .related-section {
+      margin-top: 60px;
+      border-top: 1px solid var(--border-color);
+      padding-top: 40px;
+    }
+
+    .related-section h2 {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 24px;
+    }
+
+    .related-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px;
+    }
+
+    .related-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 24px;
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .related-card:hover {
+      border-color: var(--brand-accent);
+      transform: translateY(-2px);
+    }
+
+    .related-card h4 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text-main);
+    }
+
+    .related-card p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 0;
+    }
+
+    /* Footer */
+    footer {
+      background-color: var(--bg-secondary);
+      border-top: 1px solid var(--border-color);
+      padding: 40px 24px;
+      text-align: center;
+      margin-top: 60px;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    footer a {
+      color: var(--brand-accent);
+      text-decoration: none;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+    });
+  </script>
+</head>
+<body>
+
+  <!-- 1. Top Announcement Bar -->
+  <div class="announcement-bar">
+    Google Play closed testing is now open — Android testers wanted for Thryvo Cal.
+    <a href="https://thryvo.org">Join the test</a>
+  </div>
+
+  <!-- 2. Main Navigation Bar -->
+  <header class="site-header">
+    <div class="nav-container">
+      <a href="https://thryvo.org" class="logo">THRYVO</a>
+      <nav class="nav-links">
+        <a href="https://thryvo.org">Home</a>
+        <a href="#">Thryvo Cal</a>
+        <a href="#">Macro Calculator</a>
+        <a href="#" class="active">Blog</a>
+        <a href="#">FAQ</a>
+        <a href="#">Support</a>
+        <a href="#">Contact</a>
+        <a href="#" class="btn-tester">Become a Tester</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 3. Main Container -->
+  <main class="main-wrapper">
+
+    <!-- Breadcrumb & Tag -->
+    <nav class="breadcrumb">
+      <a href="https://thryvo.org">Home</a> › <a href="#">Blog</a> › <span>Knowledge-Augmented Classification</span>
+    </nav>
+
+    <div class="tags">
+      <span class="tag-badge">Edge AI · Machine Learning</span>
+    </div>
+
+    <!-- Hero Header -->
+    <header class="article-hero">
+      <h1>Technical Guide: Knowledge-Augmented Classification (KAC) Pipeline</h1>
+      <p class="subtitle">Decoupling on-device LiteRT neural perception from deterministic nutritional data retrieval to achieve zero-latency, hallucination-free food scanning.</p>
+
+      <div class="article-meta">
+        <span>By <strong>Thryvo Engineering Team</strong></span>
+        <span>·</span>
+        <span>Dec 14, 2026</span>
+        <span>·</span>
+        <span>6 min read</span>
+      </div>
+    </header>
+
+    <!-- Two-Column Grid -->
+    <div class="content-grid">
+
+      <!-- Sticky Sidebar Table of Contents -->
+      <aside class="toc-sidebar">
+        <h3>Contents</h3>
+        <ul>
+          <li><a href="#overview">1. Overview</a></li>
+          <li><a href="#architecture">2. Pipeline Architecture</a></li>
+          <li><a href="#init">3. Asset Initialization</a></li>
+          <li><a href="#preprocessing">4. Image Preprocessing</a></li>
+          <li><a href="#inference">5. Inference & Top-N</a></li>
+          <li><a href="#integration">6. Layer Integration</a></li>
+          <li><a href="#safeguards">7. Best Practices</a></li>
+        </ul>
+      </aside>
+
+      <!-- Main Article Content -->
+      <article class="article-body">
+
+        <!-- Section 1: Overview -->
+        <h2 id="overview">1. Overview</h2>
+        <p>The <strong>Knowledge-Augmented Classification (KAC)</strong> pipeline in <code>thryvo_cal</code> combines on-device LiteRT machine learning inference with local data retrieval to produce fully populated domain entities (<code>FoodItem</code>) directly from raw camera image inputs.</p>
+
+        <p>By decoupling computer vision perception (LiteRT classifier model) from domain knowledge retrieval (in-memory nutrition dictionary), the system achieves three core engineering objectives:</p>
+
+        <div class="phase-grid">
+          <div class="phase-card">
+            <h4>⚡ Zero Network Latency</h4>
+            <p>Fully functional offline scanning without cloud API dependencies or network round-trips.</p>
+          </div>
+          <div class="phase-card">
+            <h4>🎯 Zero Caloric Hallucination</h4>
+            <p>Deterministic nutrient lookup derived strictly from verified, static nutritional datasets.</p>
+          </div>
+          <div class="phase-card">
+            <h4>📊 Top-N Candidate Ranking</h4>
+            <p>Multi-candidate classification providing interactive alternatives when model confidence is split.</p>
+          </div>
+        </div>
+
+        <!-- Section 2: Pipeline Architecture -->
+        <h2 id="architecture">2. Pipeline Architecture</h2>
+        <p>The diagrams below illustrate the high-level concept and detailed 3-phase execution sequence from raw camera image capture to fully hydrated domain entities:</p>
+
+        <div class="diagram-container">
+          <p style="font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px;">High-Level Pipeline Overview</p>
+          <img src="assets/kac_pipeline_overview.svg" alt="Knowledge-Augmented Classification Pipeline Overview" style="max-width: 100%; height: auto; border-radius: 8px;" />
+        </div>
+
+        <div class="diagram-container">
+          <p style="font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px;">End-to-End Detailed Execution Sequence</p>
+          <img src="assets/kac_sequence_detailed.svg" alt="Detailed KAC Execution Sequence" style="max-width: 100%; height: auto; border-radius: 8px;" />
+        </div>
+
+        <!-- Section 3: Asset Initialization -->
+        <h2 id="init">3. Asset & Model Initialization</h2>
+        <p>During service startup, <code>CookedFoodScannerService.init()</code> loads three required assets from the Flutter bundle:</p>
+        <ol>
+          <li><strong>LiteRT Model File</strong> (<code>.tflite</code> / <code>.litert</code>): The compiled vision classifier.</li>
+          <li><strong>Label List</strong> (<code>labels.txt</code>): Line-delimited string labels corresponding to output tensor indices.</li>
+          <li><strong>Nutrition Table</strong> (<code>nutrition_table.json</code>): A JSON array mapping food labels to macronutrient quantities per 100g.</li>
+        </ol>
+
+        <pre><code>Future&lt;void&gt; init() async {
+  final options = InterpreterOptions();
+  interpreter = await Interpreter.fromAsset(
+    NutrientsConsts.modelPath,
+    options: options,
+  );
+
+  // Load and clean label list
+  final labelsRaw = await rootBundle.loadString(NutrientsConsts.labelsPath);
+  labelList.addAll(labelsRaw.split('\n').map((l) =&gt; l.trim()));
+
+  // Load and index nutrition table into memory
+  final nutritionRaw = await rootBundle.loadString(NutrientsConsts.nutritionPath);
+  final decoded = jsonDecode(nutritionRaw) as List&lt;dynamic&gt;;
+  nutritionTable = {
+    for (final entry in decoded)
+      if (entry is Map&lt;String, dynamic&gt; &amp;&amp; entry['name'] is String)
+        (entry['name'] as String).trim(): {
+          'calories': entry['calories'] ?? 0,
+          'protein_g': entry['protein_g'] ?? 0,
+          'carbs_g': entry['carbs_g'] ?? 0,
+          'fat_g': entry['fat_g'] ?? 0,
+        },
+  };
+}</code></pre>
+
+        <!-- Section 4: Image Preprocessing -->
+        <h2 id="preprocessing">4. Image Preprocessing</h2>
+        <p>Camera frames must be decoded, resized, and structured into a <code>[1, inputSize, inputSize, 3]</code> RGB tensor for LiteRT execution:</p>
+
+        <pre><code>Future&lt;List&lt;List&lt;List&lt;List&lt;int&gt;&gt;&gt;&gt;&gt; preprocessImage(
+  File imageFile, {
+  required int inputSize,
+}) async {
+  final bytes = await imageFile.readAsBytes();
+  final decoded = img.decodeImage(bytes);
+
+  if (decoded == null) {
+    throw Exception('Unable to decode image at ${imageFile.path}');
+  }
+
+  final resized = img.copyResize(
+    decoded,
+    width: inputSize,
+    height: inputSize,
+    interpolation: img.Interpolation.linear,
+  );
+
+  return List.generate(
+    1,
+    (_) =&gt; List.generate(
+      inputSize,
+      (y) =&gt; List.generate(inputSize, (x) {
+        final pixel = resized.getPixel(x, y);
+        return [pixel.r.toInt(), pixel.g.toInt(), pixel.b.toInt()];
+      }),
+    ),
+  );
+}</code></pre>
+
+        <!-- Section 5: Inference & Top-N -->
+        <h2 id="inference">5. Inference & Top-N Candidate Extraction</h2>
+        <p>The tensor is executed against the interpreter, sorting output probabilities to extract the Top-5 food candidates:</p>
+
+        <pre><code>@override
+Future&lt;List&lt;FoodItem&gt;&gt; scanFood(String imagePath) async {
+  final List&lt;int&gt; scores = await getScoresBasedOnImage(imagePath);
+  final List&lt;int&gt; topIndices = List.empty(growable: true);
+  final List&lt;FoodItem&gt; foodItems = List.empty(growable: true);
+
+  for (int i = 0; i &lt; scores.length; i++) {
+    topIndices.add(i);
+    topIndices.sort((a, b) =&gt; scores[b].compareTo(scores[a]));
+    if (topIndices.length &gt; 5) {
+      topIndices.removeLast();
+    }
+  }
+
+  for (final index in topIndices) {
+    final score = scores[index];
+    final label = labelList[index]?.trim() ?? '';
+    final nutrition = nutritionTable?[label] ?? {};
+
+    final foodItem = FoodItem(
+      name: label,
+      label: label,
+      calories: nutrition['calories'] ?? 0,
+      proteinGrams: nutrition['protein_g'] ?? 0,
+      carbsGrams: nutrition['carbs_g'] ?? 0,
+      fatGrams: nutrition['fat_g'] ?? 0,
+      confidence: score,
+      date: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+    foodItems.add(foodItem);
+  }
+
+  return foodItems;
+}</code></pre>
+
+        <!-- Section 6: Integration -->
+        <h2 id="integration">6. Presentation & Domain Layer Integration</h2>
+        <p>The hydrated candidate list flows seamlessly through presentation and persistent storage:</p>
+
+        <div class="callout-box emerald">
+          <strong>Key Integration Points</strong>
+          <p>• <strong>Presentation (<code>FoodScanningViewModel</code>)</strong>: Receives Top-5 candidate lists via <code>detectFood()</code> to display interactive choices in <code>ConfirmEntryView</code>.<br>
+          • <strong>Portion Visualizer (<code>FoodPortionPainter</code>)</strong>: Dynamically scales calories and macronutrients based on selected plate size and portion ratios.<br>
+          • <strong>Persistence (<code>FoodDataSourceInterface</code>)</strong>: Saves user-confirmed <code>FoodItem</code> entries to SQLite tables and enqueues sync tasks.</p>
+        </div>
+
+        <!-- Section 7: Safeguards -->
+        <h2 id="safeguards">7. Edge Case Safeguards & Best Practices</h2>
+        <ul>
+          <li><strong>String Normalization</strong>: Always invoke <code>.trim()</code> on label strings when populating <code>labelList</code> and <code>nutritionTable</code> to prevent key lookup failures caused by Windows line endings (<code>\r\n</code>).</li>
+          <li><strong>Lazy Initialization Guard</strong>: Automatically invoke <code>init()</code> if interpreter or nutrition table references are uninitialized prior to scanning.</li>
+          <li><strong>Scale Path</strong>: For datasets exceeding 10,000+ items, transition from the in-memory JSON map to indexed local SQLite database lookups.</li>
+        </ul>
+
+        <!-- Chips -->
+        <div class="chips-wrapper">
+          <span class="chip">#LiteRT</span>
+          <span class="chip">#EdgeAI</span>
+          <span class="chip">#Flutter</span>
+          <span class="chip">#ComputerVision</span>
+          <span class="chip">#OnDeviceML</span>
+          <span class="chip">#ThryvoCal</span>
+        </div>
+
+      </article>
+    </div>
+
+    <!-- Related Section -->
+    <section class="related-section">
+      <h2>Related Engineering Guides</h2>
+      <div class="related-grid">
+        <a href="architectural_comparisons.html" class="related-card">
+          <h4>Clean MVVM vs BLoC Guide</h4>
+          <p>Pragmatic Feature-First Clean MVVM architecture vs. BLoC and Layer-First Clean Architecture.</p>
+        </a>
+        <a href="#" class="related-card">
+          <h4>Offline-First Sync Engine</h4>
+          <p>Transactional outbox pattern and bidirectional SQLite to Supabase synchronization.</p>
+        </a>
+        <a href="#" class="related-card">
+          <h4>Portion Visualizer Architecture</h4>
+          <p>Interactive custom canvas plate size and serving ratio visualizer.</p>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <p>© 2026 <a href="https://thryvo.org">Thryvo Engineering</a>. All rights reserved. On-Device AI & Mobile Software Architecture.</p>
+  </footer>
+
+</body>
+</html>
