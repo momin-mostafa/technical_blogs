@@ -17,6 +17,8 @@ script.js        # Theme toggle, footer year, post discovery
 legend_101.png   # Author portrait
 sitemap.xml      # URLs for search engines
 robots.txt       # Points crawlers to the sitemap
+llms.txt         # AEO / answer-engine index (llm.txt is an alias)
+llm.txt          # Same content as llms.txt
 ```
 
 ## SEO notes
@@ -25,15 +27,15 @@ robots.txt       # Points crawlers to the sitemap
 and JSON-LD structured data (`WebSite` / `BlogPosting`). Posts also use `<time datetime>`
 for their publication date.
 
-Those absolute URLs currently assume the folder is published at:
+Those absolute URLs assume the site is published at:
 
 ```text
-https://momin-mostafa.github.io/go-novice-blog/technical-blogs/
+https://momin-mostafa.github.io/technical_blogs/
 ```
 
-If this folder moves to its own repo or a custom domain, update the canonical,
-`og:url`, JSON-LD URLs, and both URLs in `sitemap.xml` / `robots.txt`. Then submit the
-sitemap URL in Google Search Console.
+If the repo name or domain changes, update the canonical, `og:url`, JSON-LD URLs,
+`llms.txt` / `llm.txt` links, and the URLs in `sitemap.xml` / `robots.txt`. Then submit
+the sitemap URL in Google Search Console.
 
 When adding a post, also add a `<meta name="description">`, a canonical URL, Open Graph
 tags, and `BlogPosting` JSON-LD, plus an entry in `sitemap.xml` (and a static fallback
@@ -49,11 +51,12 @@ card in `index.html` so the post exists in the initial HTML for crawlers).
 The repo and folder to scan are set in `index.html`:
 
 ```html
-<meta name="github-repo" content="momin-mostafa/go-novice-blog" />
-<meta name="github-path" content="technical-blogs" />
+<meta name="github-repo" content="momin-mostafa/technical_blogs" />
+<meta name="github-path" content="" />
 ```
 
-When this folder becomes its own repo, change `github-repo` to that repo and set `github-path` to an empty string. The static card in `index.html` is only a fallback for local/offline viewing before the post is pushed.
+The folder is published as its own repo, so `github-path` is empty. The static card in
+`index.html` is only a fallback for local/offline viewing before a post is pushed.
 
 ## Run locally
 

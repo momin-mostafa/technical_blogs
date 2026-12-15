@@ -1,0 +1,12 @@
+# Engineering Fundamentals
+
+> A host of technical blogs written by Md Al Momin Mostafa, a Senior Software Engineer with over 14 years of programming experience, four-plus of which were spent with industry-leading experts. His work spans projects for JICA, Bangladesh Food Safety, Biniyog.io, and other well-known organizations across audit systems and fintech.
+
+## Resources
+
+- [Home](https://momin-mostafa.github.io/technical_blogs/): Landing page with the author profile, latest writing, and the topic map.
+- [Technical Guide: Knowledge-Augmented Classification (KAC) Pipeline](https://momin-mostafa.github.io/technical_blogs/blog_KAC.html): On-device LiteRT inference combined with deterministic nutrition lookup for offline, hallucination-free food scanning in Flutter / Thryvo Cal.
+
+## Optional
+
+- [Sitemap](https://momin-mostafa.github.io/technical_blogs/sitemap.xml): XML sitemap of published pages.

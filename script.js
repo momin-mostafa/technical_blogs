@@ -39,7 +39,7 @@
 
     var repoMeta = document.querySelector('meta[name="github-repo"]');
     var pathMeta = document.querySelector('meta[name="github-path"]');
-    var repo = (repoMeta && repoMeta.content) || "momin-mostafa/go-novice-blog";
+    var repo = (repoMeta && repoMeta.content) || "momin-mostafa/technical_blogs";
     var subpath = ((pathMeta && pathMeta.content) || "").replace(/^\/+|\/+$/g, "");
     var api = `https://api.github.com/repos/${repo}`;
     var cacheKey = "technicalBlogCards";

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://momin-mostafa.github.io/technical-blogs/sitemap.xml
+Sitemap: https://momin-mostafa.github.io/technical_blogs/sitemap.xml
