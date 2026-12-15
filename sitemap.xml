@@ -2,7 +2,7 @@
 <!-- Update these absolute URLs if this folder moves to its own repo or a custom domain. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://momin-mostafa.github.io/go-novice-blog/technical-blogs/</loc>
+    <loc>https://momin-mostafa.github.io/technical-blogs/</loc>
     <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
