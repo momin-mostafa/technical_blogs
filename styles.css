@@ -66,6 +66,10 @@ a:hover {
     text-underline-offset: 3px;
 }
 
+a:visited {
+    color: var(--accent);
+}
+
 :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
@@ -135,6 +139,11 @@ nav a:hover {
     text-decoration: none;
 }
 
+nav a[href="#posts"],
+nav a[href="#posts"]:visited {
+    color: var(--accent-green);
+}
+
 #themeToggle {
     padding: 5px 11px;
     font: inherit;
@@ -180,9 +189,11 @@ nav a:hover {
     font-size: clamp(1.05rem, 2vw, 1.2rem);
 }
 
-.text-link {
+.text-link,
+.text-link:visited {
     display: inline-block;
     margin-top: 28px;
+    color: var(--accent-green);
     font-size: 14px;
     font-weight: 600;
 }
@@ -191,6 +202,10 @@ nav a:hover {
 
 .posts {
     padding-bottom: 80px;
+}
+
+.posts .section-heading h2 {
+    color: var(--accent-green);
 }
 
 .posts .section-heading h2::after {
@@ -211,7 +226,8 @@ nav a:hover {
     border-bottom: 1px solid var(--border);
 }
 
-.post a {
+.post a,
+.post a:visited {
     display: block;
     padding: 22px 0;
     color: var(--text);
@@ -247,7 +263,8 @@ nav a:hover {
     font-size: 14px;
 }
 
-.post-read {
+.post-read,
+.post-read:visited {
     color: var(--accent-green);
     font-size: 14px;
     font-weight: 600;
