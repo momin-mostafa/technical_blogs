@@ -88,20 +88,134 @@ svg text{font-family:var(--font)}
 </header>
 
 <nav class="toc" aria-label="On this page"><b>On this page</b>
-<a href="#matrix">Comparison matrix</a><a href="#breakdown">Detailed breakdown</a><a href="#spectrum">Architecture spectrum</a><a href="#roadmap">Roadmap</a></nav>
+<a href="#how">How it works</a><a href="#matrix">Comparison matrix</a><a href="#breakdown">Detailed breakdown</a><a href="#spectrum">Architecture spectrum</a><a href="#roadmap">Roadmap</a></nav>
 
-<h2 id="matrix">1. Executive comparison matrix</h2>
+<h2 id="how">1. How <code>SyncEngine</code> works</h2>
+<p><code>SyncEngine</code> is <code>thryvo_cal</code>'s offline-first synchronization layer. It separates local database operations from cloud calls, so the UI responds from SQLite while sync runs in the background. It uses two strategies for two kinds of data:</p>
+<ul><li><strong>Transactional outbox queue</strong> (<code>syncFoodIntake</code>): for food intake logs, which are write-heavy and must replay in order (FIFO).</li>
+<li><strong>Bidirectional set reconciliation</strong> (<code>syncIngredients</code>): for the ingredient catalog, filling in items missing on either side.</li></ul>
+<div class="code diagram"><div class="code-head"><span>Data flow</span><button type="button">Copy</button></div><pre><code>Food intake (outbox)
+  Write to SQLite ─► Save SyncRequest ('unsynced') ─► Memory queue
+    offline or error ─► request stays in the outbox
+    online           ─► replay FIFO ─► 200 OK ─► mark 'synced'
+
+Ingredients (set reconciliation, on catalog sync / app start)
+  Fetch local and remote IDs
+    remote \ local ─► save to SQLite
+    local \ remote ─► upload to Supabase</code></pre></div>
+<h3>Transactional outbox (<code>syncFoodIntake</code>)</h3>
+<p>Writing to SQLite and a remote API directly from a UI handler has two failure modes: the network can drop mid-request and leave the two sides different, or the app can be closed before the request finishes and the log never reaches the server.</p>
+<ol><li><strong>Local write:</strong> <code>addFoodIntake</code> saves the meal to SQLite and returns to the UI without waiting for the network.</li>
+<li><strong>Outbox entry:</strong> a <code>SyncRequest</code> (<code>id</code>, <code>data</code>, <code>date: "unsynced"</code>) is serialized into the <code>pending_outgoing_request</code> table.</li>
+<li><strong>Replay:</strong> <code>sendFoodDataSequentiallyToRemoteDataSource</code> sends queued requests one at a time, oldest first. An error stops the replay and keeps the request.</li></ol>
+<div class="code diagram"><div class="code-head"><span>Outbox sequence</span><button type="button">Copy</button></div><pre><code>UI ─► Repository: addFoodIntake(item)
+  Repository ─► SQLite: INSERT food_item
+  Repository ─► SyncEngine: addSingleRequest(request)
+  SyncEngine ─► SQLite: INSERT pending_outgoing_request ('unsynced')
+  SyncEngine ─► UI: success
+
+Background replay
+  SyncEngine ─► Supabase: addFoodIntake(item)
+    200 OK: requests.removeAt(0), mark 'synced'
+    error : keep request, stop replay</code></pre></div>
+<h3>Set reconciliation (<code>syncIngredients</code>)</h3>
+<p>Ingredients can be added offline on the device or remotely in the cloud. The engine compares the two ID sets and copies whatever each side lacks.</p>
+<div class="code"><div class="code-head"><span>Dart</span><button type="button">Copy</button></div><pre><code>Future&lt;void&gt; sendIngredientsDataSequentiallyToDataSource({
+  required FoodDataSourceInterface remoteDS,
+  required FoodDataSourceInterface localDS,
+}) async {
+  final remoteFoodList = await remoteDS.getFoodList();
+  final localFoodList = await localDS.getFoodList();
+
+  final remoteIds = remoteFoodList.map((item) =&gt; item.id).toSet();
+  final localIds = localFoodList.map((item) =&gt; item.id).toSet();
+
+  // Remote -&gt; Local (Missing locally)
+  final missingLocally = remoteFoodList
+      .where((item) =&gt; !localIds.contains(item.id))
+      .toList();
+
+  // Local -&gt; Remote (Missing remotely)
+  final missingRemotely = localFoodList
+      .where((item) =&gt; !remoteIds.contains(item.id))
+      .toList();
+
+  for (final item in missingLocally) {
+    await localDS.addIngredientsToSource(item);
+  }
+
+  for (final item in missingRemotely) {
+    await remoteDS.addIngredientsToSource(item);
+  }
+}</code></pre></div>
+<h3><code>SyncRequest</code> model</h3>
+<div class="code"><div class="code-head"><span>Dart</span><button type="button">Copy</button></div><pre><code>class SyncRequest {
+  int? id;
+  Map&lt;String, dynamic&gt;? data;
+  String date; // Status: "unsynced" | "synced"
+
+  SyncRequest({required this.id, required this.data, required this.date});
+
+  factory SyncRequest.fromJson(JsonFormat json) {
+    return SyncRequest(
+      id: json['id'] ?? -1,
+      data: jsonDecode(json['data']),
+      date: json['date'],
+    );
+  }
+
+  JsonFormat get toJson =&gt; {
+    'id': id,
+    'data': jsonEncode(data),
+    'date': date,
+  };
+}</code></pre></div>
+<h3>Engine methods</h3>
+<div class="table-wrap"><table style="min-width:600px"><thead><tr><th>Method</th><th>What it does</th><th>Error behavior</th></tr></thead><tbody>
+<tr><td><code>init()</code></td><td>Restores 'unsynced' requests from SQLite into the memory queue at launch.</td><td>Non-blocking.</td></tr>
+<tr><td><code>addSingleRequest()</code></td><td>Adds a request to the SQLite outbox and memory queue.</td><td>Fails if the database write fails.</td></tr>
+<tr><td><code>syncFoodIntake()</code></td><td>Replays intake logs in order, then calls flush() on success.</td><td>Keeps pending items and rethrows.</td></tr>
+<tr><td><code>syncIngredients()</code></td><td>Reconciles ingredient data in both directions.</td><td>Keeps unsynced items.</td></tr>
+<tr><td><code>flush()</code></td><td>Clears the memory queue and marks 'unsynced' records 'synced'.</td><td>Runs a SQL batch update.</td></tr>
+</tbody></table></div>
+<h3>Guarantees</h3>
+<ul><li><strong>Durable outbox:</strong> a saved request survives app restarts until the server accepts it.</li>
+<li><strong>Order:</strong> intake logs replay in FIFO order.</li>
+<li><strong>Local fallback:</strong> when the network or remote call fails, the repository serves local SQLite data.</li>
+<li><strong>Separate tables (migration v16):</strong> <code>ingredients</code> and <code>food_item</code> are stored apart.</li></ul>
+<h3>Unit testing</h3>
+<p>The engine can be tested in pure Dart with a mock database and remote source.</p>
+<div class="code"><div class="code-head"><span>Dart · test/sync_engine/sync_engine_composite_test.dart</span><button type="button">Copy</button></div><pre><code>test('SyncEngine enqueues and flushes pending requests correctly', () async {
+  final dbService = MockSQFLiteDBService();
+  final syncEngine = SyncEngine(dbService: dbService);
+  await syncEngine.init();
+
+  final request = SyncRequest(
+    id: 1,
+    data: foodItem.toJson,
+    date: 'unsynced',
+  );
+
+  await syncEngine.addSingleRequest(request);
+  expect(syncEngine.requestCount, equals(1));
+
+  await syncEngine.syncFoodIntake(mockRemoteDS);
+  expect(syncEngine.requestCount, equals(0));
+});</code></pre></div>
+<hr>
+
+<h2 id="matrix">2. Executive comparison matrix</h2>
 <div class="table-wrap"><table style="min-width:1280px">
 <thead><tr><th>Engine / strategy</th><th>Core mechanism</th><th>Local storage</th><th>Cloud backend</th><th>Conflict resolution</th><th>Strengths</th><th>Trade-offs</th><th>How SyncEngine compares</th></tr></thead>
 <tbody>
-<tr class="hl"><td><strong>Thryvo <code>SyncEngine</code></strong></td><td><strong>Transactional outbox queue + bi-directional sync</strong></td><td><strong>SQLite</strong> (<code>sqflite</code>)</td><td>Any REST / Supabase API</td><td>Size difference + <code>updatedAt</code> timestamps</td><td>No vendor lock-in, 0ms local UI latency, fully custom control, simple debugging.</td><td>Requires explicit outbox queue handling in the repository.</td><td><strong>Current architecture</strong></td></tr>
+<tr class="hl"><td><strong>Thryvo <code>SyncEngine</code></strong></td><td><strong>Transactional outbox queue + bi-directional sync</strong></td><td><strong>SQLite</strong> (<code>sqflite</code>)</td><td>Any REST / Supabase API</td><td>Intake logs: FIFO replay. Ingredients: ID set difference.</td><td>No vendor lock-in, 0ms local UI latency, fully custom control, simple debugging.</td><td>Requires explicit outbox queue handling in the repository.</td><td><strong>Current architecture</strong></td></tr>
 <tr><td>Firebase Firestore offline</td><td>SDK-managed document queue</td><td>IndexedDB / LevelDB</td><td>Google Cloud Firestore</td><td>Server-timestamp overwrites (last-write-wins)</td><td>No manual sync code, built-in real-time listeners.</td><td>No relational SQL, proprietary lock-in, unpredictable read/write costs.</td><td><code>SyncEngine</code> uses relational SQLite and SQL queries locally.</td></tr>
 <tr><td>Realm / Atlas Device Sync</td><td>Live object synchronization</td><td>Realm NoSQL database</td><td>MongoDB Atlas Device Sync</td><td>Field-level operational merging</td><td>Automatic bi-directional sync without outbox code.</td><td>Proprietary lock-in, expensive infrastructure, and deprecated by MongoDB.</td><td><code>SyncEngine</code> relies on open-source SQLite and standard Supabase PostgreSQL.</td></tr>
 <tr><td>PowerSync / ElectricSQL</td><td>Postgres replication stream to local SQLite</td><td>SQLite</td><td>Sync service + PostgreSQL</td><td>PowerSync: last-write-wins per field by default, customizable in your backend. Electric: syncs reads; your app handles writes.</td><td>Native Postgres replication and streamed delta updates.</td><td>Requires a sync service, self-hosted or managed.</td><td><code>SyncEngine</code> syncs over standard REST / Edge Functions without an extra service.</td></tr>
 <tr><td>HTTP cache (SWR / TanStack)</td><td>Key-value request retry queue</td><td>SharedPreferences / Hive</td><td>Any HTTP REST API</td><td>Overwrite on successful response</td><td>Easy setup for read-heavy apps.</td><td>No local relational SQL; an unpersisted mutation queue is lost if the app crashes.</td><td><code>SyncEngine</code> persists outbox requests in SQLite so they survive app crashes.</td></tr>
 </tbody></table></div>
 <hr>
-<h2 id="breakdown">2. Detailed breakdown vs. alternative approaches</h2>
+<h2 id="breakdown">3. Detailed breakdown vs. alternative approaches</h2>
 <h3>A. vs. Firebase Firestore offline persistence</h3>
 <p>Firestore provides automatic offline caching out of the box.</p>
 <div class="code diagram"><div class="code-head"><span>Firestore flow</span><button type="button">Copy</button></div><pre><code>[ User UI ] ──► [ Firestore SDK Cache ] ──► (gRPC / WebSocket) ──► [ Firebase Cloud ]</code></pre></div>
@@ -113,7 +227,7 @@ svg text{font-family:var(--font)}
 <p>These sync services connect to PostgreSQL and follow its replication stream (the Write-Ahead Log).</p>
 <div class="code diagram"><div class="code-head"><span>PowerSync flow</span><button type="button">Copy</button></div><pre><code>[ Local SQLite ] ◄── (Sync Protocol) ──► [ PowerSync Service ] ◄── (WAL Stream) ──► [ PostgreSQL ]</code></pre></div>
 <h4>Differences</h4><ul><li>PowerSync runs a dedicated service that watches PostgreSQL changes and streams deltas to local SQLite. Client writes go through your backend, with last-write-wins as the default.</li>
-<li><code>SyncEngine</code> runs on the client using the <strong>Transactional Outbox Pattern</strong> (<code>SyncRequest</code> queue + <code>comparisonAlgorithm</code> reconciliation).</li></ul>
+<li><code>SyncEngine</code> runs on the client using the <strong>Transactional Outbox Pattern</strong> (<code>SyncRequest</code> queue) plus ID set reconciliation.</li></ul>
 <h4>Why <code>SyncEngine</code> is preferred for <code>thryvo_cal</code></h4><p><strong>No extra server infrastructure:</strong> it talks directly to Supabase Edge Functions, with no separate sync service to run.</p>
 
 <h3>C. vs. simple HTTP retry cache (SWR / React Query / Hive)</h3>
@@ -123,7 +237,7 @@ svg text{font-family:var(--font)}
 <li><code>SyncEngine</code> persists outbox requests to the database (<code>SyncDBInterface.addOutgoingRequest</code>), providing <strong>at-least-once delivery</strong> across restarts and crashes.</li></ul>
 
 <hr>
-<h2 id="spectrum">3. Offline sync architecture spectrum</h2>
+<h2 id="spectrum">4. Offline sync architecture spectrum</h2>
 <p>Each approach placed by developer control and server infrastructure cost. Positions are a qualitative judgment, not measurements.</p>
 <svg viewBox="0 0 700 460" role="img" aria-label="Developer control versus server infrastructure cost for each sync approach">
   <rect x="60" y="30" width="290" height="190" fill="rgba(246,181,78,.08)"/>
@@ -145,7 +259,7 @@ svg text{font-family:var(--font)}
 <circle cx="570" cy="76" r="8" fill="#4FD1C5"/><text x="557" y="80" text-anchor="end" font-weight="700" fill="#4FD1C5">Thryvo SyncEngine</text>
 </g></svg>
 
-<h2 id="roadmap">4. Future evolution roadmap for <code>SyncEngine</code></h2>
+<h2 id="roadmap">5. Future evolution roadmap for <code>SyncEngine</code></h2>
 <p>As <code>thryvo_cal</code> expands to concurrent multi-device editing (logging meals on phone and iPad at once), <code>SyncEngine</code> can evolve:</p>
 <ol><li><strong>Tombstone deletion vectors:</strong> add <code>isDeleted</code> flags to <code>SyncRequest</code> to reconcile deleted food items across devices cleanly.</li>
 <li><strong>Vector clocks / timestamp reconciliation:</strong> enhance <code>comparisonAlgorithm</code> to compare <code>updatedAt</code> timestamps for fine-grained field merging.</li></ol>
@@ -159,7 +273,9 @@ svg text{font-family:var(--font)}
   document.querySelectorAll('.code:not(.diagram) pre code').forEach(function(el){
     var h=el.innerHTML.split('\n').map(function(l){
       var i=l.indexOf('//');var code=i>-1?l.slice(0,i):l;var com=i>-1?'<span class="c">'+l.slice(i)+'</span>':'';
-      code=code.replace(/('[^']*')/g,'<span class="s">$1</span>').replace(kw,'<span class="k">$1</span>').replace(/\b(Home\w+|Summary|Bloc|FetchSummaryRequested)\b/g,'<span class="t">$1</span>');
+      var types=/^(Home\w+|Summary|Bloc|FetchSummaryRequested)$/;
+      code=code.replace(new RegExp("('[^']*')|"+kw.source+"|\\b(Home\\w+|Summary|Bloc|FetchSummaryRequested)\\b",'g'),function(m,str){
+        return '<span class="'+(str?'s':types.test(m)?'t':'k')+'">'+m+'</span>';});
       return code+com;}).join('\n');
     el.innerHTML=h;
   });
